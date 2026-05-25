@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="My Routine">
+<title>My Routine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700&family=Barlow:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0e0f;
+    --surface: #17181a;
+    --surface2: #1e1f23;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #f0f0ee;
+    --muted: #888880;
+    --faint: #444440;
+    --green: #2ecc8a;
+    --green-dim: rgba(46,204,138,0.12);
+    --blue: #4a9eff;
+    --blue-dim: rgba(74,158,255,0.12);
+    --amber: #f0a030;
+    --amber-dim: rgba(240,160,48,0.12);
+    --red: #e05a40;
+    --red-dim: rgba(224,90,64,0.12);
+    --purple: #9b7eff;
+    --purple-dim: rgba(155,126,255,0.12);
+    --pink: #e06090;
+    --pink-dim: rgba(224,96,144,0.12);
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { background: var(--bg); color: var(--text); font-family: 'Barlow', sans-serif; min-height: 100vh; overscroll-behavior: none; }
+
+  /* Header */
+  .app-header {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(14,14,15,0.92); backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 16px 0;
+  }
+  .header-top { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12px; }
+  .app-title { font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text); }
+  .app-sub { font-size: 11px; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; }
+
+  /* Day tabs */
+  .day-tabs { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 1px; scrollbar-width: none; }
+  .day-tabs::-webkit-scrollbar { display: none; }
+  .tab-btn {
+    flex-shrink: 0; padding: 7px 14px;
+    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+    border: 1px solid transparent; border-bottom: none;
+    background: transparent; color: var(--muted);
+    font-family: 'Barlow Condensed', sans-serif; font-size: 14px; font-weight: 600;
+    letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer;
+    transition: color 0.15s, background 0.15s;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active { background: var(--surface); border-color: var(--border2); color: var(--text); }
+  .tab-btn.active.is-work { color: var(--amber); }
+  .tab-btn.active.is-free { color: var(--green); }
+
+  /* Content */
+  .content { padding: 16px; max-width: 680px; margin: 0 auto; }
+  .day-view { display: none; }
+  .day-view.active { display: block; }
+
+  .day-banner {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 14px; border-radius: var(--radius);
+    margin-bottom: 16px;
+  }
+  .day-banner.free { background: var(--green-dim); border: 1px solid rgba(46,204,138,0.2); }
+  .day-banner.work { background: var(--amber-dim); border: 1px solid rgba(240,160,48,0.2); }
+  .day-banner-label { font-family: 'Barlow Condensed', sans-serif; font-size: 18px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+  .day-banner.free .day-banner-label { color: var(--green); }
+  .day-banner.work .day-banner-label { color: var(--amber); }
+  .day-banner-sub { font-size: 13px; color: var(--muted); }
+
+  /* Timeline */
+  .timeline { display: flex; flex-direction: column; gap: 2px; }
+
+  .block {
+    display: grid; grid-template-columns: 78px 1fr;
+    align-items: stretch; min-height: 42px;
+  }
+  .block-time {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 12px; color: var(--muted); font-weight: 500; letter-spacing: 0.02em;
+    padding: 10px 10px 10px 0; line-height: 1.3;
+    border-right: 1px solid var(--border2); margin-right: 12px;
+    display: flex; align-items: flex-start; flex-shrink: 0;
+  }
+  .block-inner { padding: 8px 0; }
+  .block-title { font-size: 14px; font-weight: 500; color: var(--text); line-height: 1.3; }
+  .block-note { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.45; }
+
+  .block.morning .block-inner { border-left: 3px solid var(--green); padding-left: 10px; }
+  .block.gym-block .block-inner, .block.gym .block-inner { border-left: 3px solid var(--blue); padding-left: 10px; }
+  .block.work .block-inner { border-left: 3px solid var(--amber); padding-left: 10px; }
+  .block.pub .block-inner { border-left: 3px solid var(--red); padding-left: 10px; }
+  .block.evening .block-inner { border-left: 3px solid var(--purple); padding-left: 10px; }
+  .block.flex .block-inner { border-left: 3px solid var(--pink); padding-left: 10px; }
+
+  /* Expandable gym block */
+  .gym-toggle {
+    cursor: pointer; background: none; border: none; width: 100%; text-align: left;
+    display: grid; grid-template-columns: 78px 1fr; align-items: stretch; min-height: 42px;
+    padding: 0; color: inherit;
+  }
+  .gym-toggle:active .block-inner { background: rgba(74,158,255,0.06); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+  .gym-toggle .block-time { font-family: 'Barlow Condensed', sans-serif; font-size: 12px; color: var(--muted); font-weight: 500; padding: 10px 10px 10px 0; line-height: 1.3; border-right: 1px solid var(--border2); margin-right: 12px; display: flex; align-items: flex-start; }
+  .gym-toggle .block-inner { padding: 8px 0; border-left: 3px solid var(--blue); padding-left: 10px; }
+  .expand-row { display: flex; align-items: center; gap: 6px; margin-top: 3px; }
+  .expand-label { font-size: 11px; color: var(--blue); letter-spacing: 0.04em; text-transform: uppercase; font-weight: 600; }
+  .expand-arrow { font-size: 14px; color: var(--blue); transition: transform 0.25s ease; display: inline-block; }
+  .gym-toggle.open .expand-arrow { transform: rotate(180deg); }
+
+  /* Workout panel */
+  .workout-panel {
+    max-height: 0; overflow: hidden;
+    transition: max-height 0.4s ease;
+    margin-left: 90px; margin-bottom: 0;
+  }
+  .workout-panel.open { max-height: 3000px; margin-bottom: 4px; }
+  .wp-inner {
+    background: var(--surface); border: 1px solid var(--border2);
+    border-radius: var(--radius); overflow: hidden; margin-top: 4px;
+  }
+  .wp-section { border-bottom: 1px solid var(--border); }
+  .wp-section:last-child { border-bottom: none; }
+  .wp-section-head {
+    padding: 8px 12px; font-family: 'Barlow Condensed', sans-serif;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--blue); background: var(--surface2);
+  }
+  .wp-row { padding: 10px 12px; border-bottom: 1px solid var(--border); display: flex; gap: 10px; align-items: flex-start; }
+  .wp-row:last-child { border-bottom: none; }
+  .wp-row-left { flex: 1; min-width: 0; }
+  .wp-row-right { flex-shrink: 0; text-align: right; }
+  .ex-name { font-size: 13px; font-weight: 500; color: var(--text); line-height: 1.3; }
+  .ex-note { font-size: 11px; color: var(--muted); margin-top: 3px; line-height: 1.45; }
+  .ex-sets { font-family: 'Barlow Condensed', sans-serif; font-size: 15px; font-weight: 700; color: var(--blue); letter-spacing: 0.02em; }
+  .tag-row { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 5px; }
+  .tag {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
+    padding: 2px 7px; border-radius: 20px;
+  }
+  .tag-tempo { background: var(--blue-dim); color: var(--blue); }
+  .tag-rest { background: var(--amber-dim); color: var(--amber); }
+  .sprint-item { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  .sprint-item:last-child { border-bottom: none; }
+  .sprint-title { font-size: 13px; font-weight: 500; color: var(--text); }
+  .sprint-detail { font-size: 11px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+
+  /* Legend */
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+  .leg { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); }
+  .leg-dot { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
+
+  /* Safe area for iPhone */
+  .safe-bottom { height: env(safe-area-inset-bottom, 16px); }
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <div class="header-top">
+    <div class="app-title">My Routine</div>
+    <div class="app-sub">Weekly plan</div>
+  </div>
+  <div class="day-tabs">
+    <button class="tab-btn is-free active" onclick="show('mon')">Mon</button>
+    <button class="tab-btn is-free" onclick="show('tue')">Tue</button>
+    <button class="tab-btn is-free" onclick="show('wed')">Wed</button>
+    <button class="tab-btn is-free" onclick="show('thu')">Thu</button>
+    <button class="tab-btn is-work" onclick="show('fri')">Fri</button>
+    <button class="tab-btn is-work" onclick="show('sat')">Sat</button>
+    <button class="tab-btn is-work" onclick="show('sun')">Sun</button>
+  </div>
+</div>
+
+<div class="content">
+
+  <div class="legend">
+    <div class="leg"><div class="leg-dot" style="background:#2ecc8a"></div>Morning</div>
+    <div class="leg"><div class="leg-dot" style="background:#4a9eff"></div>Gym (tap)</div>
+    <div class="leg"><div class="leg-dot" style="background:#f0a030"></div>Work</div>
+    <div class="leg"><div class="leg-dot" style="background:#e05a40"></div>Pub</div>
+    <div class="leg"><div class="leg-dot" style="background:#9b7eff"></div>Evening</div>
+    <div class="leg"><div class="leg-dot" style="background:#e06090"></div>Flex</div>
+  </div>
+
+  <!-- ═══════════════ MONDAY ═══════════════ -->
+  <div id="mon" class="day-view active">
+    <div class="day-banner free">
+      <div>
+        <div class="day-banner-label">Monday</div>
+        <div class="day-banner-sub">Free day · Sprint + Upper Pull</div>
+      </div>
+    </div>
+    <div class="timeline">
+      <div class="block morning"><div class="block-time">07:00–07:10</div><div class="block-inner"><div class="block-title">Wake up + water + Wim Hof (3 rounds)</div><div class="block-note">Lie flat, ceiling stare, breathe</div></div></div>
+      <div class="block morning"><div class="block-time">07:10–07:20</div><div class="block-inner"><div class="block-title">Bible reading</div></div></div>
+      <div class="block morning"><div class="block-time">07:20–08:10</div><div class="block-inner"><div class="block-title">Cook, eat + watch later video</div><div class="block-note">Slow breakfast. Take notes from video.</div></div></div>
+      <div class="block morning"><div class="block-time">08:10–08:20</div><div class="block-inner"><div class="block-title">Brush teeth</div></div></div>
+      <div class="block gym"><div class="block-time">08:20–08:40</div><div class="block-inner"><div class="block-title">Muay Thai stretch routine</div><div class="block-note">Coffee Break Spanish on from here</div></div></div>
+
+      <button class="gym-toggle" id="btn-mon" onclick="toggle('mon-w','btn-mon')">
+        <div class="block-time">08:40–10:10</div>
+        <div class="block-inner">
+          <div class="block-title">Sprint + Upper Pull session</div>
+          <div class="expand-row"><span class="expand-label">Tap for full workout</span><span class="expand-arrow">▾</span></div>
+        </div>
+      </button>
+      <div class="workout-panel" id="mon-w">
+        <div class="wp-inner">
+          <div class="wp-section">
+            <div class="wp-section-head">Sprints — outside first, completely fresh</div>
+            <div class="sprint-item"><div class="sprint-title">6 × 30m flat sprint — max effort</div><div class="sprint-detail">Pre-sprint ritual: eyes closed, 5 slow breaths, visualise the run, go within 10s. Full walk-back (~2.5 min) between every rep. Time reps 3 and 6 — these are your weekly baseline markers.</div></div>
+          </div>
+          <div class="wp-section">
+            <div class="wp-section-head">A — Power compound</div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">A1 — Weighted pull-up</div><div class="ex-note">Add weight via belt/backpack. Full dead hang every rep. 1s squeeze at top.</div><div class="tag-row"><span class="tag tag-tempo">3011</span><span class="tag tag-rest">→ A2, rest 90s after</span></div></div><div class="wp-row-right"><div class="ex-sets">5×4–5</div></div></div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">A2 — Schroeder ISO hang</div><div class="ex-note">Hang at 90° elbow bend. Maximum tension. Not a rest — full recruitment.</div><div class="tag-row"><span class="tag tag-rest">Rest 90s</span></div></div><div class="wp-row-right"><div class="ex-sets">3×40s</div></div></div>
+          </div>
+          <div class="wp-section">
+            <div class="wp-section-head">B — Structural volume (3010 throughout)</div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">B1 — Barbell bent-over row</div><div class="ex-note">Pronated grip. Full stretch at top, full retraction at bottom.</div><div class="tag-row"><span class="tag tag-tempo">3010</span><span class="tag tag-rest">Rest 60s</span></div></div><div class="wp-row-right"><div class="ex-sets">4×10</div></div></div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">B2 — Chest-supported DB row</div><div class="ex-note">Lie chest-down on incline bench. Elbow drives straight back. No rotation.</div><div class="tag-row"><span class="tag tag-tempo">3010</span><span class="tag tag-rest">Rest 60s</span></div></div><div class="wp-row-right"><div class="ex-sets">4×10</div></div></div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">C — Single-arm DB row</div><div class="ex-note">Heavy. Brace on bench. Elbow straight back. No torso rotation.</div><div class="tag-row"><span class="tag tag-tempo">3010</span><span class="tag tag-rest">Rest 60s</span></div></div><div class="wp-row-right"><div class="ex-sets">3×10e</div></div></div>
+          </div>
+          <div class="wp-section">
+            <div class="wp-section-head">C — Corrective / structural balance</div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">D — DB incline curl</div><div class="ex-note">Arms fully behind body on incline bench. Every pull session, no exceptions.</div><div class="tag-row"><span class="tag tag-tempo">3010</span><span class="tag tag-rest">Rest 45s</span></div></div><div class="wp-row-right"><div class="ex-sets">3×10</div></div></div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">E — Face pull / rear delt DB</div><div class="ex-note">Band anchored high, or lying face-down on incline with DBs. External rotation at finish.</div><div class="tag-row"><span class="tag tag-tempo">2011</span><span class="tag tag-rest">Rest 45s</span></div></div><div class="wp-row-right"><div class="ex-sets">3×15</div></div></div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">F1 — Neck flexion (manual)</div><div class="ex-note">Hand on forehead, resist own hand. 3s forward, controlled return.</div><div class="tag-row"><span class="tag tag-tempo">3010</span><span class="tag tag-rest">Rest 30s</span></div></div><div class="wp-row-right"><div class="ex-sets">3×12</div></div></div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">F2 — Neck extension (manual)</div><div class="ex-note">Hand on back of head. 3s back, controlled return.</div><div class="tag-row"><span class="tag tag-tempo">3010</span><span class="tag tag-rest">Rest 30s</span></div></div><div class="wp-row-right"><div class="ex-sets">3×12</div></div></div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">F3 — Neck lateral (both sides)</div><div class="ex-note">Hand on temple. Side flexion. Both sides equal.</div><div class="tag-row"><span class="tag tag-tempo">2010</span><span class="tag tag-rest">Rest 30s</span></div></div><div class="wp-row-right"><div class="ex-sets">2×10e</div></div></div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">G — Dead hang</div><div class="ex-note">Grip endurance. Record hold time each week.</div><div class="tag-row"><span class="tag tag-rest">Rest 60s</span></div></div><div class="wp-row-right"><div class="ex-sets">2×max</div></div></div>
+          </div>
+          <div class="wp-section">
+            <div class="wp-section-head">Finisher</div>
+            <div class="sprint-item"><div class="sprint-title">Foam roll lats + thoracic spine</div><div class="sprint-detail">5–8 min slow passes. Hold restrictions 20–30s. Jefferson curl: 8kg KB, stand on step, roll down vertebra by vertebra, hold 30–45s × 2.</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="block morning"><div class="block-time">10:10–10:30</div><div class="block-inner"><div class="block-title">Shower + contrast rinse</div><div class="block-note">30s cold / 30s warm, 3 cycles</div></div></div>
+      <div class="block evening"><div class="block-time">10:30–10:40</div><div class="block-inner"><div class="block-title">Meditation (10 min)</div><div class="block-note">Sit upright, eyes closed, mantra. Let thoughts pass.</div></div></div>
+      <div class="block flex"><div class="block-time">10:40–10:50</div><div class="block-inner"><div class="block-title">Spanish game (10 min)</div></div></div>
+      <div class="block work"><div class="block-time">10:50–14:00</div><div class="block-inner"><div class="block-title">Business work block</div><div class="block-note">Agency / TOS — most pressing. Nothing live → cold calls.</div></div></div>
+      <div class="block flex"><div class="block-time">14:00–15:00</div><div class="block-inner"><div class="block-title">Lunch break</div></div></div>
+      <div class="block work"><div class="block-time">15:00–18:30</div><div class="block-inner"><div class="block-title">Business work block (cont.)</div></div></div>
+      <div class="block flex"><div class="block-time">18:30–19:00</div><div class="block-inner"><div class="block-title">Chess / strategy (30 min)</div></div></div>
+      <div class="block flex"><div class="block-time">~19:00</div><div class="block-inner"><div class="block-title">Dinner</div></div></div>
+      <div class="block evening"><div class="block-time">~20:00–20:15</div><div class="block-inner"><div class="block-title">Wim Hof evening + box breathing</div><div class="block-note">40 breaths × 3 rounds. Box breathe (4-4-4-4) to wind down.</div></div></div>
+      <div class="block evening"><div class="block-time">From ~21:00</div><div class="block-inner"><div class="block-title">Book until nearest hour, then sleep</div></div></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ TUESDAY ═══════════════ -->
+  <div id="tue" class="day-view">
+    <div class="day-banner free">
+      <div><div class="day-banner-label">Tuesday</div><div class="day-banner-sub">Free day · Lower + Lower Back</div></div>
+    </div>
+    <div class="timeline">
+      <div class="block morning"><div class="block-time">07:00–07:10</div><div class="block-inner"><div class="block-title">Wake up + water + Wim Hof (3 rounds)</div></div></div>
+      <div class="block morning"><div class="block-time">07:10–07:20</div><div class="block-inner"><div class="block-title">Bible reading</div></div></div>
+      <div class="block morning"><div class="block-time">07:20–08:10</div><div class="block-inner"><div class="block-title">Cook, eat + watch later video</div><div class="block-note">Slow breakfast. Take notes.</div></div></div>
+      <div class="block morning"><div class="block-time">08:10–08:20</div><div class="block-inner"><div class="block-title">Brush teeth</div></div></div>
+      <div class="block gym"><div class="block-time">08:20–08:40</div><div class="block-inner"><div class="block-title">Muay Thai stretch</div><div class="block-note">Spanish podcast on</div></div></div>
+
+      <button class="gym-toggle" id="btn-tue" onclick="toggle('tue-w','btn-tue')">
+        <div class="block-time">08:40–10:10</div>
+        <div class="block-inner">
+          <div class="block-title">Lower + Lower Back session</div>
+          <div class="expand-row"><span class="expand-label">Tap for full workout</span><span class="expand-arrow">▾</span></div>
+        </div>
+      </button>
+      <div class="workout-panel" id="tue-w">
+        <div class="wp-inner">
+          <div class="wp-section">
+            <div class="wp-section-head">A — Explosive activation (PAP pairing)</div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">A1 — KB goblet squat</div><div class="ex-note">24kg KB. 2s pause at bottom. No bounce.</div><div class="tag-row"><span class="tag tag-tempo">3020</span><span class="tag tag-rest">→ A2 immediately</span></div></div><div class="wp-row-right"><div class="ex-sets">4×8</div></div></div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">A2 — Box jump / broad jump</div><div class="ex-note">Immediately after squat — PAP effect. Max height or distance. Step down, full reset.</div><div class="tag-row"><span class="tag tag-rest">Rest 90s after A2</span></div></div><div class="wp-row-right"><div class="ex-sets">4×5</div></div></div>
+          </div>
+          <div class="wp-section">
+            <div class="wp-section-head">B — Loaded compound</div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">B — Bulgarian split squat</div><div class="ex-note">Rear foot on bench. DBs in each hand. Knee over toe. Record load every week.</div><div class="tag-row"><span class="tag tag-tempo">3010</span><span class="tag tag-rest">Rest 90s</span></div></div><div class="wp-row-right"><div class="ex-sets">4×10e</div></div></div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">C — Hip thrust</div><div class="ex-note">Shoulders on bench. Heavy DB or barbell on hips. 1s glute squeeze at top.</div><div class="tag-row"><span class="tag tag-tempo">2110</span><span class="tag tag-rest">Rest 75s</span></div></div><div class="wp-row-right"><div class="ex-sets">4×12</div></div></div>
+          </div>
+          <div class="wp-section">
+            <div class="wp-section-head">C — Posterior chain (sprint protection)</div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">D — Single-leg RDL</div><div class="ex-note">DB in opposite hand. 4s eccentric — this is your sprint insurance. Never rush the lowering.</div><div class="tag-row"><span class="tag tag-tempo">4010</span><span class="tag tag-rest">Rest 75s</span></div></div><div class="wp-row-right"><div class="ex-sets">3×10e</div></div></div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">E — DB good morning</div><div class="ex-note">Light DB at chest or behind head. Hinge from hips. Loaded hamstring stretch.</div><div class="tag-row"><span class="tag tag-tempo">3010</span><span class="tag tag-rest">Rest 60s</span></div></div><div class="wp-row-right"><div class="ex-sets">3×12</div></div></div>
+          </div>
+          <div class="wp-section">
+            <div class="wp-section-head">D — Lower back + core</div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">F — Back extension (on bench)</div><div class="ex-note">Face-down over bench edge. DB or stone at chest. Do not hyperextend at top.</div><div class="tag-row"><span class="tag tag-tempo">3010</span><span class="tag tag-rest">Rest 60s</span></div></div><div class="wp-row-right"><div class="ex-sets">3×15</div></div></div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">G — Bird-dog</div><div class="ex-note">Opposite arm and leg. Hold 3s at extension. Anti-rotation stability.</div><div class="tag-row"><span class="tag tag-rest">Rest 45s</span></div></div><div class="wp-row-right"><div class="ex-sets">3×10e</div></div></div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">H — Copenhagen plank</div><div class="ex-note">Top foot on bench, bottom leg floating. Hip level throughout.</div><div class="tag-row"><span class="tag tag-rest">Rest 45s</span></div></div><div class="wp-row-right"><div class="ex-sets">2×30s e</div></div></div>
+          </div>
+          <div class="wp-section">
+            <div class="wp-section-head">Finisher — never skip</div>
+            <div class="sprint-item"><div class="sprint-title">Jefferson curl — 8kg KB</div><div class="sprint-detail">Stand on step. Roll down vertebra by vertebra, chin to chest. Hold 30–45s. Slow unroll. 2 rounds. Fascial decompression — non-negotiable closer to every lower session.</div></div>
+            <div class="sprint-item"><div class="sprint-title">Foam roll quads + hip flexors</div><div class="sprint-detail">5–8 min. Find the restriction, hold 20–30s. Legs elevated 10 min after if sore.</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="block morning"><div class="block-time">10:10–10:30</div><div class="block-inner"><div class="block-title">Shower + contrast</div></div></div>
+      <div class="block evening"><div class="block-time">10:30–10:40</div><div class="block-inner"><div class="block-title">Meditation (10 min)</div></div></div>
+      <div class="block flex"><div class="block-time">10:40–10:50</div><div class="block-inner"><div class="block-title">Spanish game (10 min)</div></div></div>
+      <div class="block work"><div class="block-time">10:50–14:00</div><div class="block-inner"><div class="block-title">Business work block</div></div></div>
+      <div class="block flex"><div class="block-time">14:00–15:00</div><div class="block-inner"><div class="block-title">Lunch break</div></div></div>
+      <div class="block work"><div class="block-time">15:00–18:30</div><div class="block-inner"><div class="block-title">Business work block (cont.)</div></div></div>
+      <div class="block flex"><div class="block-time">18:30–19:00</div><div class="block-inner"><div class="block-title">Chess / strategy (30 min)</div></div></div>
+      <div class="block flex"><div class="block-time">~19:00</div><div class="block-inner"><div class="block-title">Dinner</div></div></div>
+      <div class="block evening"><div class="block-time">~20:00–20:15</div><div class="block-inner"><div class="block-title">Wim Hof evening + box breathing</div></div></div>
+      <div class="block evening"><div class="block-time">From ~21:00</div><div class="block-inner"><div class="block-title">Book until nearest hour, then sleep</div></div></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ WEDNESDAY ═══════════════ -->
+  <div id="wed" class="day-view">
+    <div class="day-banner free">
+      <div><div class="day-banner-label">Wednesday</div><div class="day-banner-sub">Free day · Upper Push + Neck</div></div>
+    </div>
+    <div class="timeline">
+      <div class="block morning"><div class="block-time">07:00–07:10</div><div class="block-inner"><div class="block-title">Wake up + water + Wim Hof (3 rounds)</div></div></div>
+      <div class="block morning"><div class="block-time">07:10–07:20</div><div class="block-inner"><div class="block-title">Bible reading</div></div></div>
+      <div class="block morning"><div class="block-time">07:20–08:10</div><div class="block-inner"><div class="block-title">Cook, eat + watch later video</div></div></div>
+      <div class="block morning"><div class="block-time">08:10–08:20</div><div class="block-inner"><div class="block-title">Brush teeth</div></div></div>
+      <div class="block gym"><div class="block-time">08:20–08:40</div><div class="block-inner"><div class="block-title">Muay Thai stretch</div><div class="block-note">Spanish podcast on</div></div></div>
+
+      <button class="gym-toggle" id="btn-wed" onclick="toggle('wed-w','btn-wed')">
+        <div class="block-time">08:40–10:00</div>
+        <div class="block-inner">
+          <div class="block-title">Upper Push + Neck session</div>
+          <div class="expand-row"><span class="expand-label">Tap for full workout</span><span class="expand-arrow">▾</span></div>
+        </div>
+      </button>
+      <div class="workout-panel" id="wed-w">
+        <div class="wp-inner">
+          <div class="wp-section">
+            <div class="wp-section-head">A — Power compound</div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">A — Barbell bench press (or DB floor press)</div><div class="ex-note">Warm-up: 40%×8, 60%×5, then working sets. Record load every week.</div><div class="tag-row"><span class="tag tag-tempo">3010</span><span class="tag tag-rest">Rest 2 min</span></div></div><div class="wp-row-right"><div class="ex-sets">5×5</div></div></div>
+          </div>
+          <div class="wp-section">
+            <div class="wp-section-head">B — Schroeder application</div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">B1 — Lateral wall press ISO</div><div class="ex-note">Stand sideways to wall. Arm pushes laterally at shoulder height. Max tension for full duration, then explode away.</div><div class="tag-row"><span class="tag tag-rest">→ B2 immediately</span></div></div><div class="wp-row-right"><div class="ex-sets">3×30s e</div></div></div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">B2 — Schroeder explosive push-up</div><div class="ex-note">Lower to bottom, hold 3s max tension, hands explode off floor. One breath between hold and release.</div><div class="tag-row"><span class="tag tag-rest">Rest 90s after B2</span></div></div><div class="wp-row-right"><div class="ex-sets">4×5</div></div></div>
+          </div>
+          <div class="wp-section">
+            <div class="wp-section-head">C — Structural volume</div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">C1 — DB floor press</div><div class="ex-note">Elbows at 45°. Full stretch at bottom.</div><div class="tag-row"><span class="tag tag-tempo">3010</span><span class="tag tag-rest">Rest 60s</span></div></div><div class="wp-row-right"><div class="ex-sets">3×8</div></div></div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">C2 — DB shoulder press (seated, strict)</div><div class="ex-note">No leg drive. Overhead strength and deltoid mass.</div><div class="tag-row"><span class="tag tag-tempo">3010</span><span class="tag tag-rest">Rest 60s</span></div></div><div class="wp-row-right"><div class="ex-sets">3×8</div></div></div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">D — DB lateral raise</div><div class="ex-note">Strict, no swinging. Control the eccentric.</div><div class="tag-row"><span class="tag tag-tempo">2010</span><span class="tag tag-rest">Rest 45s</span></div></div><div class="wp-row-right"><div class="ex-sets">3×15</div></div></div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">E — Tricep overhead extension or close-grip push-up</div><div class="ex-note">Full lockout. Tricep mass for pressing strength.</div><div class="tag-row"><span class="tag tag-tempo">3010</span><span class="tag tag-rest">Rest 45s</span></div></div><div class="wp-row-right"><div class="ex-sets">3×12</div></div></div>
+          </div>
+          <div class="wp-section">
+            <div class="wp-section-head">D — Corrective + neck (3 planes)</div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">G — Face pull / rear delt DB</div><div class="ex-note">Every push session without exception.</div><div class="tag-row"><span class="tag tag-tempo">2011</span><span class="tag tag-rest">Rest 45s</span></div></div><div class="wp-row-right"><div class="ex-sets">3×20</div></div></div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">H1 — Neck flexion (manual)</div><div class="tag-row"><span class="tag tag-tempo">3010</span><span class="tag tag-rest">Rest 30s</span></div></div><div class="wp-row-right"><div class="ex-sets">3×12</div></div></div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">H2 — Neck extension (manual)</div><div class="tag-row"><span class="tag tag-tempo">3010</span><span class="tag tag-rest">Rest 30s</span></div></div><div class="wp-row-right"><div class="ex-sets">3×12</div></div></div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">H3 — Neck lateral (both sides)</div><div class="tag-row"><span class="tag tag-tempo">2010</span><span class="tag tag-rest">Rest 30s</span></div></div><div class="wp-row-right"><div class="ex-sets">2×10e</div></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="block morning"><div class="block-time">10:00–10:20</div><div class="block-inner"><div class="block-title">Shower + contrast</div></div></div>
+      <div class="block evening"><div class="block-time">10:20–10:30</div><div class="block-inner"><div class="block-title">Meditation (10 min)</div></div></div>
+      <div class="block flex"><div class="block-time">10:30–10:40</div><div class="block-inner"><div class="block-title">Spanish game (10 min)</div></div></div>
+      <div class="block work"><div class="block-time">10:40–14:00</div><div class="block-inner"><div class="block-title">Business work block</div></div></div>
+      <div class="block flex"><div class="block-time">14:00–15:00</div><div class="block-inner"><div class="block-title">Lunch break</div></div></div>
+      <div class="block work"><div class="block-time">15:00–18:30</div><div class="block-inner"><div class="block-title">Business work block (cont.)</div></div></div>
+      <div class="block flex"><div class="block-time">18:30–19:00</div><div class="block-inner"><div class="block-title">Chess / strategy (30 min)</div></div></div>
+      <div class="block flex"><div class="block-time">~19:00</div><div class="block-inner"><div class="block-title">Dinner</div></div></div>
+      <div class="block evening"><div class="block-time">~20:00–20:15</div><div class="block-inner"><div class="block-title">Wim Hof evening + box breathing</div></div></div>
+      <div class="block evening"><div class="block-time">From ~21:00</div><div class="block-inner"><div class="block-title">Book until nearest hour, then sleep</div></div></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ THURSDAY ═══════════════ -->
+  <div id="thu" class="day-view">
+    <div class="day-banner free">
+      <div><div class="day-banner-label">Thursday</div><div class="day-banner-sub">Free day · French Contrast + Power</div></div>
+    </div>
+    <div class="timeline">
+      <div class="block morning"><div class="block-time">07:00–07:10</div><div class="block-inner"><div class="block-title">Wake up + water + Wim Hof (3 rounds)</div></div></div>
+      <div class="block morning"><div class="block-time">07:10–07:20</div><div class="block-inner"><div class="block-title">Bible reading</div></div></div>
+      <div class="block morning"><div class="block-time">07:20–08:10</div><div class="block-inner"><div class="block-title">Cook, eat + watch later video</div></div></div>
+      <div class="block morning"><div class="block-time">08:10–08:20</div><div class="block-inner"><div class="block-title">Brush teeth</div></div></div>
+      <div class="block gym"><div class="block-time">08:20–08:40</div><div class="block-inner"><div class="block-title">Muay Thai stretch</div><div class="block-note">Spanish podcast on</div></div></div>
+
+      <button class="gym-toggle" id="btn-thu" onclick="toggle('thu-w','btn-thu')">
+        <div class="block-time">08:40–10:00</div>
+        <div class="block-inner">
+          <div class="block-title">French Contrast + Power session</div>
+          <div class="expand-row"><span class="expand-label">Tap for full workout</span><span class="expand-arrow">▾</span></div>
+        </div>
+      </button>
+      <div class="workout-panel" id="thu-w">
+        <div class="wp-inner">
+          <div class="wp-section">
+            <div class="wp-section-head">Benchmark — completely fresh, do this first</div>
+            <div class="sprint-item"><div class="sprint-title">KB swing — 2 min max reps (24kg)</div><div class="sprint-detail">Count every rep. Record weekly. Do not pre-fatigue this. Hip snap, not arms. Explosive drive every rep.</div></div>
+          </div>
+          <div class="wp-section">
+            <div class="wp-section-head">Lower cluster — 3 rounds. Max 15s between exercises. 3–4 min full rest between rounds.</div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">L1 — Heavy pull-up (anchor)</div><div class="ex-note">85% effort. CNS primer for the cluster.</div><div class="tag-row"><span class="tag tag-tempo">3011</span><span class="tag tag-rest">→ L2 within 15s</span></div></div><div class="wp-row-right"><div class="ex-sets">4 reps</div></div></div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">L2 — KB goblet jump squat (12kg)</div><div class="ex-note">Hold KB at chest. Squat then jump explosively. Immediately after L1.</div><div class="tag-row"><span class="tag tag-rest">→ L3 within 15s</span></div></div><div class="wp-row-right"><div class="ex-sets">4 reps</div></div></div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">L3 — Schroeder lateral bound hold</div><div class="ex-note">Max lateral bound. Land and hold 3s full tension. Explode back. Both sides.</div><div class="tag-row"><span class="tag tag-rest">→ L4 within 15s</span></div></div><div class="wp-row-right"><div class="ex-sets">3 reps e</div></div></div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">L4 — 15m sprint start</div><div class="ex-note">Explosive start from standing. Max acceleration. Walk back = rest within cluster.</div><div class="tag-row"><span class="tag tag-rest">3–4 min full rest</span></div></div><div class="wp-row-right"><div class="ex-sets">1×15m</div></div></div>
+          </div>
+          <div class="wp-section">
+            <div class="wp-section-head">Upper cluster — 3 rounds. Same timing rules.</div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">U1 — Barbell bench press (heavy anchor)</div><div class="ex-note">85% effort. Upper CNS primer.</div><div class="tag-row"><span class="tag tag-tempo">3010</span><span class="tag tag-rest">→ U2 within 15s</span></div></div><div class="wp-row-right"><div class="ex-sets">4 reps</div></div></div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">U2 — Schroeder explosive push-up</div><div class="ex-note">3s bottom hold, hands explode off floor. One breath between hold and release.</div><div class="tag-row"><span class="tag tag-rest">→ U3 within 15s</span></div></div><div class="wp-row-right"><div class="ex-sets">4 reps</div></div></div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">U3 — Rotational ISO + explosive jump</div><div class="ex-note">Sit tall, rotate fully one side, hand on knee for resistance. Hold 20s. Release into rotational jump. Both sides.</div><div class="tag-row"><span class="tag tag-rest">→ U4 within 15s</span></div></div><div class="wp-row-right"><div class="ex-sets">3 reps e</div></div></div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">U4 — Plyometric push-up</div><div class="ex-note">No ISO hold. Pure speed. Max intent. Cluster finisher.</div><div class="tag-row"><span class="tag tag-rest">3–4 min full rest</span></div></div><div class="wp-row-right"><div class="ex-sets">4 reps</div></div></div>
+          </div>
+          <div class="wp-section">
+            <div class="wp-section-head">Finisher — loaded carries</div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">Stone / goblet carry (24kg)</div><div class="ex-note">Heavy stone or KB at chest. Upright posture throughout.</div><div class="tag-row"><span class="tag tag-rest">Rest 90s</span></div></div><div class="wp-row-right"><div class="ex-sets">3×40m</div></div></div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">Farmers walk (one KB each hand)</div><div class="ex-note">Grip to near failure. Record distance for max sets.</div><div class="tag-row"><span class="tag tag-rest">Rest 90s</span></div></div><div class="wp-row-right"><div class="ex-sets">3×40m</div></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="block morning"><div class="block-time">10:00–10:20</div><div class="block-inner"><div class="block-title">Shower + contrast</div></div></div>
+      <div class="block evening"><div class="block-time">10:20–10:30</div><div class="block-inner"><div class="block-title">Meditation (10 min)</div></div></div>
+      <div class="block flex"><div class="block-time">10:30–10:40</div><div class="block-inner"><div class="block-title">Spanish game (10 min)</div></div></div>
+      <div class="block work"><div class="block-time">10:40–14:00</div><div class="block-inner"><div class="block-title">Business work block</div></div></div>
+      <div class="block flex"><div class="block-time">14:00–15:00</div><div class="block-inner"><div class="block-title">Lunch break</div></div></div>
+      <div class="block work"><div class="block-time">15:00–18:30</div><div class="block-inner"><div class="block-title">Business work block (cont.)</div></div></div>
+      <div class="block flex"><div class="block-time">18:30–19:00</div><div class="block-inner"><div class="block-title">Chess / strategy (30 min)</div></div></div>
+      <div class="block flex"><div class="block-time">~19:00</div><div class="block-inner"><div class="block-title">Dinner</div></div></div>
+      <div class="block evening"><div class="block-time">~20:00–20:15</div><div class="block-inner"><div class="block-title">Wim Hof evening + box breathing</div></div></div>
+      <div class="block evening"><div class="block-time">From ~21:00</div><div class="block-inner"><div class="block-title">Book until nearest hour, then sleep</div></div></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ FRIDAY ═══════════════ -->
+  <div id="fri" class="day-view">
+    <div class="day-banner work">
+      <div><div class="day-banner-label">Friday</div><div class="day-banner-sub">Pub 18:00–23:00 · Benchmark + Carries</div></div>
+    </div>
+    <div class="timeline">
+      <div class="block morning"><div class="block-time">07:00–07:10</div><div class="block-inner"><div class="block-title">Wake up + water + Wim Hof (3 rounds)</div></div></div>
+      <div class="block morning"><div class="block-time">07:10–07:20</div><div class="block-inner"><div class="block-title">Bible reading</div></div></div>
+      <div class="block morning"><div class="block-time">07:20–08:10</div><div class="block-inner"><div class="block-title">Cook, eat + watch later video</div></div></div>
+      <div class="block morning"><div class="block-time">08:10–08:20</div><div class="block-inner"><div class="block-title">Brush teeth</div></div></div>
+      <div class="block gym"><div class="block-time">08:20–08:40</div><div class="block-inner"><div class="block-title">Muay Thai stretch</div><div class="block-note">Spanish on</div></div></div>
+
+      <button class="gym-toggle" id="btn-fri" onclick="toggle('fri-w','btn-fri')">
+        <div class="block-time">08:40–10:00</div>
+        <div class="block-inner">
+          <div class="block-title">Benchmark + Loaded Carries session</div>
+          <div class="expand-row"><span class="expand-label">Tap for full workout</span><span class="expand-arrow">▾</span></div>
+        </div>
+      </button>
+      <div class="workout-panel" id="fri-w">
+        <div class="wp-inner">
+          <div class="wp-section">
+            <div class="wp-section-head">Benchmark jumps — fresh, do these first</div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">Standing long jump</div><div class="ex-note">Record best of 5. Weekly baseline. These numbers don't lie.</div><div class="tag-row"><span class="tag tag-rest">Rest 60s between</span></div></div><div class="wp-row-right"><div class="ex-sets">5 att.</div></div></div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">3-step approach jump</div><div class="tag-row"><span class="tag tag-rest">Rest 60s between</span></div></div><div class="wp-row-right"><div class="ex-sets">4 att.</div></div></div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">Single-leg broad jump (each side)</div><div class="ex-note">Compare L vs R. Gap = imbalance to address next block.</div><div class="tag-row"><span class="tag tag-rest">Rest 60s between</span></div></div><div class="wp-row-right"><div class="ex-sets">3 each</div></div></div>
+          </div>
+          <div class="wp-section">
+            <div class="wp-section-head">Loaded carries</div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">Stone / goblet carry (24kg)</div><div class="ex-note">Heavy stone or KB at chest. Same pace each round.</div><div class="tag-row"><span class="tag tag-rest">Rest 90s</span></div></div><div class="wp-row-right"><div class="ex-sets">4×40m</div></div></div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">Farmers walk (one KB each hand)</div><div class="ex-note">Grip to near failure.</div><div class="tag-row"><span class="tag tag-rest">Rest 90s</span></div></div><div class="wp-row-right"><div class="ex-sets">3×40m</div></div></div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">Contrast sprint</div><div class="ex-note">Immediately after final farmers walk. 20m at full speed under accumulated fatigue.</div><div class="tag-row"><span class="tag tag-rest">Rest 2 min</span></div></div><div class="wp-row-right"><div class="ex-sets">2×20m</div></div></div>
+          </div>
+          <div class="wp-section">
+            <div class="wp-section-head">Lower back + close</div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">Back extension (on bench)</div><div class="ex-note">DB or stone at chest. Control the eccentric.</div><div class="tag-row"><span class="tag tag-tempo">3010</span><span class="tag tag-rest">Rest 60s</span></div></div><div class="wp-row-right"><div class="ex-sets">3×15</div></div></div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">DB shrug</div><div class="ex-note">1s hold at top.</div><div class="tag-row"><span class="tag tag-tempo">2011</span><span class="tag tag-rest">Rest 45s</span></div></div><div class="wp-row-right"><div class="ex-sets">3×15</div></div></div>
+            <div class="wp-row"><div class="wp-row-left"><div class="ex-name">Jefferson curl — 8kg KB</div><div class="ex-note">Stand on step. Roll down vertebra by vertebra. Hold 30–45s. Closes every carry session.</div><div class="tag-row"><span class="tag tag-rest">Rest 60s</span></div></div><div class="wp-row-right"><div class="ex-sets">2×30–45s</div></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="block morning"><div class="block-time">10:00–10:20</div><div class="block-inner"><div class="block-title">Shower + contrast</div></div></div>
+      <div class="block evening"><div class="block-time">10:20–10:30</div><div class="block-inner"><div class="block-title">Meditation (10 min)</div></div></div>
+      <div class="block flex"><div class="block-time">10:30–10:40</div><div class="block-inner"><div class="block-title">Spanish game (10 min)</div></div></div>
+      <div class="block work"><div class="block-time">10:40–14:00</div><div class="block-inner"><div class="block-title">Business work block</div></div></div>
+      <div class="block flex"><div class="block-time">14:00–15:30</div><div class="block-inner"><div class="block-title">Lunch + proper rest</div><div class="block-note">Working tonight. Eat well, take it easy.</div></div></div>
+      <div class="block work"><div class="block-time">15:30–17:30</div><div class="block-inner"><div class="block-title">Business work (lighter admin)</div></div></div>
+      <div class="block pub"><div class="block-time">18:00–23:00</div><div class="block-inner"><div class="block-title">Pub shift</div></div></div>
+      <div class="block evening"><div class="block-time">23:15+</div><div class="block-inner"><div class="block-title">Dinner if not eaten + decompress</div><div class="block-note">Book until nearest hour then sleep. Skip Wim Hof tonight.</div></div></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ SATURDAY ═══════════════ -->
+  <div id="sat" class="day-view">
+    <div class="day-banner work">
+      <div><div class="day-banner-label">Saturday</div><div class="day-banner-sub">Pub 12:00–20:00 · Active recovery</div></div>
+    </div>
+    <div class="timeline">
+      <div class="block morning"><div class="block-time">07:30–07:40</div><div class="block-inner"><div class="block-title">Wake up + water + Wim Hof</div><div class="block-note">Slightly later — late finish Friday</div></div></div>
+      <div class="block morning"><div class="block-time">07:40–07:50</div><div class="block-inner"><div class="block-title">Bible reading</div></div></div>
+      <div class="block morning"><div class="block-time">07:50–08:40</div><div class="block-inner"><div class="block-title">Cook, eat breakfast</div><div class="block-note">No watch later today — not enough time before shift</div></div></div>
+      <div class="block morning"><div class="block-time">08:40–08:50</div><div class="block-inner"><div class="block-title">Brush teeth</div></div></div>
+
+      <button class="gym-toggle" id="btn-sat" onclick="toggle('sat-w','btn-sat')">
+        <div class="block-time">08:50–09:35</div>
+        <div class="block-inner">
+          <div class="block-title">Light active recovery</div>
+          <div class="expand-row"><span class="expand-label">Tap for routine</span><span class="expand-arrow">▾</span></div>
+        </div>
+      </button>
+      <div class="workout-panel" id="sat-w">
+        <div class="wp-inner">
+          <div class="wp-section">
+            <div class="wp-section-head">Active recovery — no heavy loading</div>
+            <div class="sprint-item"><div class="sprint-title">Skipping rope — 3 × 3 min</div><div class="sprint-detail">Easy pace. Rest 60s between rounds. Gets blood moving, lymphatic drainage. Spanish podcast on throughout.</div></div>
+            <div class="sprint-item"><div class="sprint-title">Foam roll — full body, 10 min</div><div class="sprint-detail">Quads, hip flexors, lats, thoracic spine, glutes. Slow passes. Hold restrictions 20–30s.</div></div>
+            <div class="sprint-item"><div class="sprint-title">Jefferson curl — 8kg KB, 2 × 45s</div><div class="sprint-detail">Stand on step. Roll down vertebra by vertebra. Decompress the spine after the week's load.</div></div>
+            <div class="sprint-item"><div class="sprint-title">Hip flexor + thoracic mobility</div><div class="sprint-detail">Couch stretch 60s each side. Cat-cow 10 reps. Thread-the-needle 10 reps each side.</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="block morning"><div class="block-time">09:35–09:50</div><div class="block-inner"><div class="block-title">Shower</div></div></div>
+      <div class="block evening"><div class="block-time">09:50–10:00</div><div class="block-inner"><div class="block-title">Meditation (10 min)</div></div></div>
+      <div class="block flex"><div class="block-time">10:00–10:10</div><div class="block-inner"><div class="block-title">Spanish game (10 min)</div></div></div>
+      <div class="block work"><div class="block-time">10:10–11:30</div><div class="block-inner"><div class="block-title">Business work (light admin only)</div><div class="block-note">No cold calling. Schedule campaigns, reply to emails.</div></div></div>
+      <div class="block pub"><div class="block-time">12:00–20:00</div><div class="block-inner"><div class="block-title">Pub shift</div></div></div>
+      <div class="block flex"><div class="block-time">20:15–21:00</div><div class="block-inner"><div class="block-title">Dinner + decompress</div></div></div>
+      <div class="block evening"><div class="block-time">~21:00–21:10</div><div class="block-inner"><div class="block-title">Wim Hof (optional) + box breathing</div><div class="block-note">If energy allows. If tired — just box breathe to sleep.</div></div></div>
+      <div class="block evening"><div class="block-time">From ~21:30</div><div class="block-inner"><div class="block-title">Book until nearest hour, then sleep</div></div></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ SUNDAY ═══════════════ -->
+  <div id="sun" class="day-view">
+    <div class="day-banner work">
+      <div><div class="day-banner-label">Sunday</div><div class="day-banner-sub">Pub 12:00–17:00 · Review + Rest</div></div>
+    </div>
+    <div class="timeline">
+      <div class="block morning"><div class="block-time">07:30–07:40</div><div class="block-inner"><div class="block-title">Wake up + water + Wim Hof</div></div></div>
+      <div class="block morning"><div class="block-time">07:40–07:50</div><div class="block-inner"><div class="block-title">Bible reading</div></div></div>
+      <div class="block morning"><div class="block-time">07:50–08:40</div><div class="block-inner"><div class="block-title">Cook, eat breakfast</div></div></div>
+      <div class="block morning"><div class="block-time">08:40–08:50</div><div class="block-inner"><div class="block-title">Brush teeth</div></div></div>
+      <div class="block evening"><div class="block-time">08:50–09:00</div><div class="block-inner"><div class="block-title">Meditation (10 min)</div><div class="block-note">Growth and review day. Start with stillness.</div></div></div>
+      <div class="block flex"><div class="block-time">09:00–09:45</div><div class="block-inner"><div class="block-title">Weekly review + abundance statements</div><div class="block-note">All benchmark numbers. Business pipeline. Intentions for next week. Write abundance statements.</div></div></div>
+      <div class="block flex"><div class="block-time">09:45–09:55</div><div class="block-inner"><div class="block-title">Spanish game (10 min)</div></div></div>
+      <div class="block work"><div class="block-time">09:55–11:30</div><div class="block-inner"><div class="block-title">Business work (planning focus)</div><div class="block-note">Plan the week. No cold calls. Prepare materials.</div></div></div>
+      <div class="block pub"><div class="block-time">12:00–17:00</div><div class="block-inner"><div class="block-title">Pub shift</div></div></div>
+      <div class="block flex"><div class="block-time">17:15–18:30</div><div class="block-inner"><div class="block-title">Eat well + full rest</div><div class="block-note">Above caloric target. Muscle grows today.</div></div></div>
+      <div class="block flex"><div class="block-time">18:30–19:00</div><div class="block-inner"><div class="block-title">Chess / strategy (30 min)</div></div></div>
+      <div class="block flex"><div class="block-time">~19:00</div><div class="block-inner"><div class="block-title">Dinner</div></div></div>
+      <div class="block evening"><div class="block-time">~20:00–20:20</div><div class="block-inner"><div class="block-title">Wim Hof (4 rounds) + self-hypnosis</div><div class="block-note">40 breaths × 4 rounds. Review abundance statements.</div></div></div>
+      <div class="block evening"><div class="block-time">From ~21:00</div><div class="block-inner"><div class="block-title">Book until nearest hour, then sleep</div><div class="block-note">Early night — Monday is a full sprint day</div></div></div>
+    </div>
+  </div>
+
+  <div class="safe-bottom"></div>
+</div>
+
+<script>
+  function show(day) {
+    document.querySelectorAll('.day-view').forEach(d => d.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(day).classList.add('active');
+    const days = ['mon','tue','wed','thu','fri','sat','sun'];
+    const tabs = document.querySelectorAll('.tab-btn');
+    tabs[days.indexOf(day)].classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  function toggle(panelId, btnId) {
+    const panel = document.getElementById(panelId);
+    const btn = document.getElementById(btnId);
+    const open = panel.classList.toggle('open');
+    if (btn) btn.classList.toggle('open', open);
+  }
+</script>
+</body>
+</html>
